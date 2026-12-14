@@ -193,10 +193,15 @@ pip:
                 [res for res in resource._resources.items() if res[0][: len(name)] == name],
                 key=lambda x: x[0],
             )
-            if len(res_list) > 0:
+            # Group entities by resource class: a class registered for several entities is documented once
+            resource_class_to_entities: dict[type[Resource], list[tuple[str, Mapping[str, str]]]] = defaultdict(list)
+            for res, (res_cls, opt) in res_list:
+                resource_class_to_entities[res_cls].append((res, opt))
+
+            if len(resource_class_to_entities) > 0:
                 lines.extend(self.emit_heading("Resources", "-"))
-                for res, (cls, opt) in res_list:
-                    lines.extend(self.emit_resource(res, cls, opt))
+                for res_cls, res_entities in resource_class_to_entities.items():
+                    lines.extend(self.emit_resource(res_cls, res_entities))
 
             def get_handlers() -> Iterator[Tuple[str, type[ResourceHandler]]]:
                 # ISO8 and pre ISO8 compatiblity
@@ -247,12 +252,11 @@ pip:
         lines.append("")
         return lines
 
-    def emit_resource(self, name: str, cls: Resource, opt: Mapping[str, str]) -> list[str]:
+    def emit_resource(self, cls: type[Resource], entities: Sequence[tuple[str, Mapping[str, str]]]) -> list[str]:
         """
-        Generate documentation for a resource.
-        :param name: The name of the resource being documented.
+        Generate documentation for a resource class.
         :param cls: The type of the resource.
-        :param opt: Attributes of the resource.
+        :param entities: The entities this class is the resource for, each with its resource options.
         :return: The documented resource as a list of str
         """
         mod = cls.__module__[len("inmanta_plugins.") :]
@@ -260,12 +264,6 @@ pip:
         if cls.__doc__ is not None:
             lines.extend(self.prep_docstring(cls.__doc__, 1))
             lines.append("")
-
-        lines.append(" * Resource for entity :inmanta:Entity:`%s`" % name)
-        lines.append(" * Id attribute ``%s``" % opt["name"])
-        lines.append(" * Agent name ``%s``" % opt["agent"])
-
-        handlers = []
 
         def get_handler(name: str) -> Sequence[type[ResourceHandler]]:
             # ISO8 and pre ISO8 compatiblity
@@ -277,11 +275,14 @@ pip:
                 # Signature is def get_handlers(cls) -> dict[str, type[ResourceHandler[Any]]]:
                 return [handlers]
 
-        for cls in get_handler(name):
-            mod = cls.__module__[len("inmanta_plugins.") :]
-            handlers.append(":py:class:`%s.%s`" % (mod, cls.__name__))
-        lines.append(" * Handlers " + ", ".join(handlers))
-        lines.append("")
+        for name, opt in entities:
+            handlers = [":py:class:`%s.%s`" % (h.__module__[len("inmanta_plugins.") :], h.__name__) for h in get_handler(name)]
+            lines.append(" * Resource for entity :inmanta:Entity:`%s`" % name)
+            lines.append("")
+            lines.append("   * Id attribute ``%s``" % opt["name"])
+            lines.append("   * Agent name ``%s``" % opt["agent"])
+            lines.append("   * Handlers " + ", ".join(handlers))
+            lines.append("")
         return lines
 
     def emit_plugin(self, instance: Plugin) -> list[str]:
