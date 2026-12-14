@@ -35,7 +35,7 @@ setup(
     install_requires=requires,
     entry_points='''
         [console_scripts]
-        sphinx-inmanta-api=sphinxcontrib.inmanta.api:generate_api_doc
+        sphinx-inmanta-api=sphinxcontrib.inmanta.api:generate_module_doc
         [pygments.lexers]
         inmanta = sphinxcontrib.inmanta.pygments_lexer:InmantaLexer
     ''',
