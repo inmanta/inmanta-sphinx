@@ -480,7 +480,7 @@ pip:
             Returns the module object.
             """
             if hasattr(module, "ModuleV2"):
-                local_v2_source: module.ModuleV2Source = module.ModuleV2Source(urls=[])
+                local_v2_source: module.ModuleV2Source = module.ModuleV2Source()
                 v2_mod: Optional[module.ModuleV2] = local_v2_source.get_installed_module(project=None, module_name=module_name)
                 if v2_mod is not None:
                     return v2_mod

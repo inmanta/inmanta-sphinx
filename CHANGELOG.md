@@ -2,6 +2,7 @@
 Changes in this release:
 - Document a resource class once in the API reference, listing all entities it is the resource for.
 - Fix the `sphinx-inmanta-api` command, which failed with an ImportError.
+- No longer pass the `urls` parameter that inmanta-core deprecates.
 
 # v 2.4.0 (2026-11-26)
 Changes in this release:
